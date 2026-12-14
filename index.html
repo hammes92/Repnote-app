@@ -1,1629 +1,296 @@
 <!DOCTYPE html>
 <html lang="de" translate="no">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-    <meta name="google" content="notranslate">
-    <title>REPNOTE – Dein Trainingstagebuch</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        // Tailwind-Design-Tokens für REPNOTE konfigurieren
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        forest: {
-                            DEFAULT: '#283d2c',
-                            hover: '#1f3022',
-                            soft: '#dce6dc',
-                            sage: '#d8e4d4',
-                        },
-                        paper: {
-                            DEFAULT: '#f7f6f1',
-                            card: '#ffffff',
-                            line: 'rgba(148, 163, 152, 0.16)',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Helles Creme-Rasterpapier mit feinen Gitterlinien */
-        .repnote-grid {
-            background-color: #f7f6f1;
-            background-image:
-                linear-gradient(to right, rgba(130, 145, 134, 0.13) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(130, 145, 134, 0.13) 1px, transparent 1px);
-            background-size: 28px 28px;
-        }
-
-        /* Sanfte organische Salbeigrün-Weichzeichnungs-Akzente */
-        .sage-blob-right {
-            background: radial-gradient(circle, rgba(183, 212, 175, 0.42) 0%, rgba(183, 212, 175, 0.14) 55%, transparent 75%);
-            filter: blur(24px);
-        }
-        .sage-blob-bottom-left {
-            background: radial-gradient(circle, rgba(195, 218, 186, 0.36) 0%, rgba(195, 218, 186, 0.08) 60%, transparent 78%);
-            filter: blur(26px);
-        }
-
-        /* Tabular numbers für saubere Satz-Ausrichtung */
-        .tabular-nums-clean {
-            font-variant-numeric: tabular-nums;
-        }
-
-        /* Dezenter Scrollbar-Stil */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(40, 61, 44, 0.22);
-            border-radius: 9999px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <title>REPNOTE – Trainingstagebuch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body translate="no" class="notranslate repnote-grid text-slate-900 min-h-screen relative overflow-x-hidden selection:bg-forest/15 selection:text-forest">
+<body class="bg-slate-50 text-slate-900 min-h-screen" translate="no">
+  <!-- AUTH / LOGIN BEREICH -->
+  <div id="authView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">REPNOTE Cloud</p>
+        <h1 class="text-2xl font-bold mt-1">Anmelden oder Konto erstellen</h1>
+        <p class="text-sm text-slate-500 mt-1">Deine Trainingsdaten werden geschützt deinem Konto zugeordnet.</p>
+      </div>
 
-    <!-- Sanfte organische Hintergrund-Akzente -->
-    <div aria-hidden="true" class="pointer-events-none fixed -top-12 -right-24 w-[420px] h-[420px] rounded-full sage-blob-right z-0"></div>
-    <div aria-hidden="true" class="pointer-events-none fixed -bottom-24 -left-20 w-[340px] h-[340px] rounded-full sage-blob-bottom-left z-0"></div>
-
-    <!-- Dezente Toast-Meldung -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-4 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-forest text-white px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
-            <span id="toastText">Gespeichert</span>
-        </div>
-    </div>
-
-    <!-- Haupt-Wrapper -->
-    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-6 pb-16">
-
-        <!-- TOP-NAVIGATION -->
-        <header class="flex items-center justify-between gap-4 mb-10 sm:mb-12">
-            <!-- Links: Waldgrünes Quadrat-Icon mit Hantel + REPNOTE -->
-            <a href="#top" onclick="resetToDefaultToday(event)" class="inline-flex items-center gap-3 group focus:outline-none">
-                <div class="w-9 h-9 rounded-[10px] bg-forest text-white flex items-center justify-center shadow-sm group-hover:bg-forest-hover transition">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M6.5 6.5v11" />
-                        <path d="M17.5 6.5v11" />
-                        <path d="M6.5 12h11" />
-                        <path d="M4 8.5v7" />
-                        <path d="M20 8.5v7" />
-                    </svg>
-                </div>
-                <span class="font-display text-sm sm:text-[15px] font-bold tracking-[0.14em] uppercase text-slate-900">
-                    REPNOTE
-                </span>
-            </a>
-
-            <!-- Rechts: Aktiver Nutzername + Kreis-Initialen-Badge (standardmäßig "TH" für Tobias Hammes) -->
-            <div class="flex items-center gap-2.5">
-                <button type="button" onclick="openUserModal()" title="Nutzer wechseln oder neues Profil anlegen"
-                    class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 hover:bg-white border border-slate-200/85 text-xs font-medium text-slate-600 hover:text-forest transition shadow-2xs">
-                    <span id="activeUserFullNameLabel">Tobias Hammes</span>
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                </button>
-
-                <button type="button" id="headerInitialsBadge" onclick="openUserModal()" title="Nutzerprofil & Initialen verwalten"
-                    class="w-10 h-10 rounded-full bg-[#DDE7DC] hover:bg-[#cfe0ce] text-[#233D29] font-display text-xs font-bold tracking-wider flex items-center justify-center border border-[#233D29]/15 transition shadow-2xs">
-                    TH
-                </button>
-            </div>
-        </header>
-
-        <!-- HERO-BEREICH -->
-        <section class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-7">
-            <div>
-                <p class="font-display text-[11px] font-semibold tracking-[0.22em] uppercase text-slate-500 mb-2">
-                    DEIN TRAININGSTAGEBUCH
-                </p>
-                <h1 class="font-display text-4xl sm:text-5xl md:text-[54px] font-extrabold tracking-tight text-slate-900 leading-[1.06]">
-                    Heute zählt.
-                </h1>
-                <p class="mt-2.5 text-sm sm:text-base text-slate-500 font-normal">
-                    Halte fest, was du geleistet hast – Satz für Satz.
-                </p>
-            </div>
-
-            <!-- Rechts: Datumspicker-Button zum Vor-/Zurückblättern & Auswählen -->
-            <div class="flex items-center self-start md:self-auto bg-white/95 hover:bg-white border border-slate-200/90 rounded-2xl shadow-2xs px-2 py-1.5 transition">
-                <button type="button" onclick="stepDate(-1)" title="Vorheriger Tag"
-                    class="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
-                </button>
-
-                <label for="datePickerInput" class="relative flex items-center gap-2.5 px-2.5 py-1 cursor-pointer select-none">
-                    <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span id="formattedDateLabel" class="text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap">
-                        Mo., 14. Dezember 2026
-                    </span>
-                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                    <input type="date" id="datePickerInput" onchange="handleDateInput(this.value)"
-                        class="sr-only" aria-label="Datum auswählen">
-                </label>
-
-                <button type="button" onclick="stepDate(1)" title="Nächster Tag"
-                    class="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                </button>
-            </div>
-        </section>
-
-        <!-- SEGMENTED TAB-UMSCHALTER (Training / Cardio) -->
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div role="tablist" aria-label="Trainingsbereich"
-                class="inline-flex items-center p-1 rounded-2xl bg-white/75 backdrop-blur-xs border border-slate-200/80 shadow-2xs">
-                <button type="button" role="tab" id="tabTrainingBtn" aria-selected="true" onclick="switchTab('training')"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 bg-forest text-white shadow-xs">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M6.5 6.5v11" />
-                        <path d="M17.5 6.5v11" />
-                        <path d="M6.5 12h11" />
-                        <path d="M4 8.5v7" />
-                        <path d="M20 8.5v7" />
-                    </svg>
-                    <span>Training</span>
-                </button>
-
-                <button type="button" role="tab" id="tabCardioBtn" aria-selected="false" onclick="switchTab('cardio')"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 text-slate-600 hover:text-slate-900">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                    </svg>
-                    <span>Cardio</span>
-                </button>
-            </div>
-
-            <!-- Dezente Vorlagen-Auswahl rechts neben dem Tab-Umschalter -->
-            <div class="flex items-center gap-2 text-xs text-slate-500">
-                <span class="hidden sm:inline">Einheit:</span>
-                <select id="sessionPresetSelect" onchange="applySessionPreset(this.value)" aria-label="Trainingsvorlage wählen"
-                    class="bg-white/90 hover:bg-white border border-slate-200/90 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest/20 cursor-pointer shadow-2xs">
-                    <option value="" disabled selected>Vorlage laden...</option>
-                    <option value="push_a">PUSH DAY A (Standard)</option>
-                    <option value="pull_b">PULL DAY B</option>
-                    <option value="legs">BEINE &amp; CORE</option>
-                    <option value="blank">Leere Einheit</option>
-                </select>
-            </div>
+      <form id="authForm" class="space-y-4">
+        <div id="nameField" class="hidden">
+          <label class="block text-sm font-medium text-slate-700 mb-1">Name (für Initialen)</label>
+          <input id="fullNameInput" type="text" placeholder="z. B. Tobias Hammes"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         </div>
 
-        <!-- ================================================================= -->
-        <!-- ANSICHT 1: TRAINING ("PUSH DAY A" / "Übungen")                    -->
-        <!-- ================================================================= -->
-        <section id="trainingView" class="space-y-6">
-            <div class="bg-white rounded-[22px] border border-slate-200/85 shadow-[0_6px_30px_-12px_rgba(24,39,27,0.08)] overflow-hidden">
-
-                <!-- Kartenkopf -->
-                <div class="px-5 sm:px-7 pt-6 pb-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-100">
-                    <div>
-                        <input type="text" id="sessionSubtitleInput" oninput="updateMetaField('sessionSubtitle', this.value)"
-                            aria-label="Trainingsplan-Titel"
-                            class="block font-display text-[11px] font-semibold tracking-[0.2em] uppercase text-slate-400 bg-transparent focus:outline-none focus:text-forest mb-1 w-full max-w-xs">
-                        <h2 class="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
-                            Übungen
-                        </h2>
-                    </div>
-
-                    <div class="flex items-center gap-2.5">
-                        <button type="button" onclick="addSetColumn()" id="addSetColBtn" title="Weiteren Satz hinzufügen"
-                            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-semibold border border-slate-200/80 transition">
-                            <span>+ Satz</span>
-                        </button>
-                        <button type="button" onclick="openAddExerciseModal()"
-                            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-forest-soft/60 text-slate-800 hover:text-forest text-xs sm:text-sm font-semibold border border-slate-200/85 transition">
-                            <span class="text-base leading-none font-medium">+</span>
-                            <span>Übung</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Übungstabelle -->
-                <div class="overflow-x-auto">
-                    <table class="w-full border-collapse min-w-[640px]">
-                        <thead>
-                            <tr id="exerciseTableHead" class="bg-slate-50/75 border-b border-slate-200/75 text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400">
-                                <!-- Per JS gerendert -->
-                            </tr>
-                        </thead>
-                        <tbody id="exerciseTableBody" class="divide-y divide-slate-200/65">
-                            <!-- Per JS gerendert -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Dezente Fußzeile der Übungskarte mit Gesamtvolumen -->
-                <div class="px-5 sm:px-7 py-3.5 bg-slate-50/50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                    <span>Klicke direkt auf einen Satz (z. B. <strong class="text-slate-700 font-semibold">10 × 80 kg</strong>) oder auf <strong class="text-slate-700 font-semibold">-</strong> zum Bearbeiten.</span>
-                    <div class="flex items-center gap-4 tabular-nums-clean">
-                        <span>Sätze: <strong id="totalSetsCount" class="text-slate-800 font-semibold">0</strong></span>
-                        <span>Gesamtvolumen: <strong id="totalVolumeDisplay" class="text-forest font-bold">0 kg</strong></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Dezente Zusatz-Sektionen im selben cleanen Karten-Design -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- Notizen & Supersets -->
-                <div class="lg:col-span-7 bg-white rounded-[20px] border border-slate-200/85 shadow-[0_4px_20px_-10px_rgba(24,39,27,0.06)] p-5 sm:p-6">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="font-display text-[11px] font-semibold tracking-[0.18em] uppercase text-slate-400">
-                            NOTIZEN &amp; SUPERSETS
-                        </span>
-                        <span class="text-[11px] text-slate-400">Automatisch gespeichert</span>
-                    </div>
-                    <textarea id="notesInput" rows="3" oninput="updateMetaField('notes', this.value)"
-                        placeholder="Warm-up, Supersets, Cooldown oder Notizen zum Training..."
-                        class="w-full bg-slate-50/60 focus:bg-white rounded-xl border border-slate-200/75 focus:border-forest/40 p-3 text-xs sm:text-sm text-slate-700 leading-relaxed focus:outline-none resize-y transition"></textarea>
-                </div>
-
-                <!-- Trainings-Details: Dauer, Gewicht & Bewertung -->
-                <div class="lg:col-span-5 bg-white rounded-[20px] border border-slate-200/85 shadow-[0_4px_20px_-10px_rgba(24,39,27,0.06)] p-5 sm:p-6 flex flex-col justify-between gap-4">
-                    <span class="font-display text-[11px] font-semibold tracking-[0.18em] uppercase text-slate-400">
-                        TRAININGS-DETAILS
-                    </span>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 px-3 py-2">
-                            <label for="durationInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Dauer</label>
-                            <input type="text" id="durationInput" oninput="updateMetaField('duration', this.value)"
-                                placeholder="1h 45min"
-                                class="w-full bg-transparent text-sm font-semibold text-slate-800 focus:outline-none mt-0.5 tabular-nums-clean">
-                        </div>
-                        <div class="bg-slate-50/70 rounded-xl border border-slate-200/70 px-3 py-2">
-                            <label for="weightInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Körpergewicht</label>
-                            <div class="flex items-center mt-0.5">
-                                <input type="text" id="weightInput" oninput="updateMetaField('bodyWeight', this.value)"
-                                    placeholder="78,6"
-                                    class="w-full bg-transparent text-sm font-semibold text-slate-800 focus:outline-none tabular-nums-clean">
-                                <span class="text-xs text-slate-400 ml-1">kg</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Workout-Bewertung</span>
-                            <span id="ratingValueText" class="text-xs font-bold text-forest tabular-nums-clean">100%</span>
-                        </div>
-                        <div id="ratingBar" class="grid grid-cols-5 gap-1.5">
-                            <!-- Per JS gerendert (20%, 40%, 60%, 80%, 100%) -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ================================================================= -->
-        <!-- ANSICHT 2: CARDIO                                                 -->
-        <!-- ================================================================= -->
-        <section id="cardioView" class="hidden space-y-6">
-            <div class="bg-white rounded-[22px] border border-slate-200/85 shadow-[0_6px_30px_-12px_rgba(24,39,27,0.08)] overflow-hidden">
-                <div class="px-5 sm:px-7 pt-6 pb-5 flex items-start justify-between gap-4 border-b border-slate-100">
-                    <div>
-                        <p class="font-display text-[11px] font-semibold tracking-[0.2em] uppercase text-slate-400 mb-1">
-                            AUSDAUER &amp; KARDIO
-                        </p>
-                        <h2 class="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
-                            Cardio-Einheiten
-                        </h2>
-                    </div>
-
-                    <button type="button" onclick="addCardioItem()"
-                        class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-forest-soft/60 text-slate-800 hover:text-forest text-xs sm:text-sm font-semibold border border-slate-200/85 transition">
-                        <span class="text-base leading-none font-medium">+</span>
-                        <span>Cardio-Einheit</span>
-                    </button>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full border-collapse min-w-[540px]">
-                        <thead>
-                            <tr class="bg-slate-50/75 border-b border-slate-200/75 text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400">
-                                <th class="py-3.5 px-6 text-left w-[36%]">EINHEIT</th>
-                                <th class="py-3.5 px-4 text-center w-[20%]">ZEIT</th>
-                                <th class="py-3.5 px-4 text-center w-[22%]">STRECKE</th>
-                                <th class="py-3.5 px-4 text-center w-[16%]">HERZFREQUENZ</th>
-                                <th class="py-3.5 px-3 w-[6%]"></th>
-                            </tr>
-                        </thead>
-                        <tbody id="cardioTableBody" class="divide-y divide-slate-200/65">
-                            <!-- Per JS gerendert -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="px-5 sm:px-7 py-3.5 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span>Direkt in die Felder klicken, um Zeit, Strecke oder Puls anzupassen.</span>
-                    <span class="tabular-nums-clean">Gesamtzeit: <strong id="cardioTotalTime" class="text-forest font-bold">20 min</strong></span>
-                </div>
-            </div>
-        </section>
-
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- DIALOG: EIGENE ÜBUNG HINZUFÜGEN                                      -->
-    <!-- ===================================================================== -->
-    <div id="addExerciseModal" class="fixed inset-0 z-50 hidden bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeAddExerciseModalOnBackdrop(event)">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">EIGENES WORKOUT</p>
-                    <h3 class="font-display text-lg font-bold text-slate-900">Neue Übung eintragen</h3>
-                </div>
-                <button type="button" onclick="closeAddExerciseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="space-y-3">
-                <div>
-                    <label for="newExNameInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Übungsname *</label>
-                    <input type="text" id="newExNameInput" placeholder="z.B. Kreuzheben, Klimmzüge, Dips..."
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#233D29] focus:outline-none text-sm font-medium text-slate-900">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="newExEquipmentInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Gerät / Zusatz</label>
-                        <input type="text" id="newExEquipmentInput" list="equipmentSuggestions" placeholder="z.B. Langhantel"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#233D29] focus:outline-none text-sm text-slate-800">
-                        <datalist id="equipmentSuggestions">
-                            <option value="Langhantel">
-                            <option value="Kurzhanteln">
-                            <option value="Kabelturm">
-                            <option value="Maschine">
-                            <option value="Körpergewicht">
-                            <option value="SZ-Stange">
-                            <option value="Boden">
-                        </datalist>
-                    </div>
-                    <div>
-                        <label for="newExSetCountSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Anzahl Sätze</label>
-                        <select id="newExSetCountSelect"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#233D29] focus:outline-none text-sm font-medium text-slate-800 bg-white">
-                            <option value="3">3 Sätze</option>
-                            <option value="4" selected>4 Sätze</option>
-                            <option value="5">5 Sätze</option>
-                            <option value="6">6 Sätze</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3 pt-1">
-                    <div>
-                        <label for="newExFirstReps" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Satz 1 Wdh. (optional)</label>
-                        <input type="text" inputmode="numeric" id="newExFirstReps" placeholder="z.B. 10"
-                            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#233D29] focus:outline-none text-sm text-center text-slate-900 tabular-nums-clean">
-                    </div>
-                    <div>
-                        <label for="newExFirstWeight" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Satz 1 Gewicht (optional)</label>
-                        <input type="text" inputmode="decimal" id="newExFirstWeight" placeholder="z.B. 80 kg"
-                            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#233D29] focus:outline-none text-sm text-center text-slate-900 tabular-nums-clean">
-                    </div>
-                </div>
-            </div>
-
-            <p id="addExerciseError" class="text-xs text-rose-600 font-medium hidden">Bitte gib einen Übungsnamen ein.</p>
-
-            <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onclick="closeAddExerciseModal()"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
-                    Abbrechen
-                </button>
-                <button type="button" onclick="confirmAddExercise()"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#233D29] hover:bg-[#1b3020] text-white transition shadow-xs">
-                    Übung hinzufügen
-                </button>
-            </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">E-Mail-Adresse</label>
+          <input id="emailInput" type="email" required placeholder="name@beispiel.de"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         </div>
-    </div>
 
-    <!-- ===================================================================== -->
-    <!-- POPOVER / MODAL ZUM BEARBEITEN EINES SATZES (WIEDERHOLUNGEN + GEWICHT) -->
-    <!-- ===================================================================== -->
-    <div id="setEditorModal" class="fixed inset-0 z-50 hidden bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeSetModalOnBackdrop(event)">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xs p-5 space-y-4">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p id="modalSetSubtitle" class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">SATZ 1</p>
-                    <h3 id="modalExerciseName" class="font-display text-base font-bold text-slate-900">Bankdrücken</h3>
-                </div>
-                <button type="button" onclick="closeSetModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label for="editRepsInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Wiederholungen</label>
-                    <input type="text" inputmode="numeric" id="editRepsInput" placeholder="z.B. 10"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-forest focus:outline-none text-sm font-semibold text-slate-900 text-center tabular-nums-clean">
-                </div>
-                <div>
-                    <label for="editWeightInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Gewicht</label>
-                    <input type="text" inputmode="decimal" id="editWeightInput" placeholder="z.B. 80 kg"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-forest focus:outline-none text-sm font-semibold text-slate-900 text-center tabular-nums-clean">
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 pt-1">
-                <button type="button" onclick="clearCurrentModalSet()"
-                    class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
-                    Leeren (-)
-                </button>
-                <button type="button" onclick="saveSetModal()"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forest-hover text-white transition shadow-xs">
-                    Übernehmen
-                </button>
-            </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Passwort</label>
+          <input id="passwordInput" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         </div>
+
+        <p id="authMessage" class="text-sm text-red-600 hidden"></p>
+
+        <button id="authSubmitBtn" type="submit"
+          class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 text-sm transition">
+          Einloggen
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-sm">
+        <span id="authSwitchText" class="text-slate-500">Noch kein Konto?</span>
+        <button id="authSwitchBtn" type="button" class="font-semibold text-emerald-700 hover:underline">
+          Jetzt registrieren
+        </button>
+      </div>
     </div>
+  </div>
 
-    <!-- ===================================================================== -->
-    <!-- MULTI-USER & INITIALEN-MODAL                                          -->
-    <!-- ===================================================================== -->
-    <div id="userModal" class="fixed inset-0 z-50 hidden bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeUserModalOnBackdrop(event)">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 sm:p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div id="modalCurrentBadge" class="w-11 h-11 rounded-full bg-[#DDE7DC] text-[#233D29] font-display text-sm font-bold flex items-center justify-center border border-[#233D29]/15">
-                        TH
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">NUTZER &amp; INITIALEN</p>
-                        <h3 id="modalCurrentUserTitle" class="font-display text-base font-bold text-slate-900">Tobias Hammes</h3>
-                    </div>
-                </div>
-                <button type="button" onclick="closeUserModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Bereich A: Bestehende Nutzer wechseln -->
-            <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nutzerprofile wechseln</span>
-                    <span class="text-[11px] text-slate-400">Eigene Workouts pro Profil</span>
-                </div>
-                <div id="userProfileList" class="space-y-2">
-                    <!-- Per JS gerendert -->
-                </div>
-            </div>
-
-            <hr class="border-slate-100">
-
-            <!-- Bereich B: Aktives Profil bearbeiten -->
-            <div class="space-y-3 bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/70">
-                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aktuelles Profil anpassen</span>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div class="sm:col-span-2">
-                        <label for="editActiveNameInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Name (Vor- &amp; Nachname)</label>
-                        <input type="text" id="editActiveNameInput" oninput="onEditActiveNameInput(this.value)"
-                            placeholder="z.B. Tobias Hammes"
-                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:border-[#233D29] focus:outline-none text-xs sm:text-sm font-medium text-slate-900">
-                    </div>
-                    <div>
-                        <label for="editActiveInitialsInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Initialen</label>
-                        <input type="text" id="editActiveInitialsInput" maxlength="3" oninput="onEditActiveInitialsInput(this.value)"
-                            placeholder="TH"
-                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:border-[#233D29] focus:outline-none text-xs sm:text-sm font-bold text-[#233D29] text-center uppercase tracking-wider">
-                    </div>
-                </div>
-                <div class="flex items-center justify-between pt-1">
-                    <button type="button" onclick="autoFillActiveInitials()" class="text-[11px] font-semibold text-[#233D29] hover:underline">
-                        Aus Namen neu berechnen
-                    </button>
-                    <button type="button" onclick="saveActiveUserProfile()"
-                        class="px-3.5 py-1.5 rounded-lg bg-[#233D29] hover:bg-[#1b3020] text-white text-xs font-semibold transition">
-                        Profil speichern
-                    </button>
-                </div>
-            </div>
-
-            <!-- Bereich C: Neuen Nutzer anlegen -->
-            <div class="space-y-3 bg-emerald-50/35 rounded-xl p-3.5 border border-[#233D29]/15">
-                <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#233D29]">Neuen Nutzer anlegen</span>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div class="sm:col-span-2">
-                        <label for="newUserNameInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Name (z.B. Tobias Hammes)</label>
-                        <input type="text" id="newUserNameInput" oninput="onNewUserNameInput(this.value)"
-                            placeholder="Vorname Nachname"
-                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:border-[#233D29] focus:outline-none text-xs sm:text-sm font-medium text-slate-900">
-                    </div>
-                    <div>
-                        <label for="newUserInitialsInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Initialen</label>
-                        <input type="text" id="newUserInitialsInput" maxlength="3" oninput="onNewUserInitialsManual(this.value)"
-                            placeholder="TH"
-                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:border-[#233D29] focus:outline-none text-xs sm:text-sm font-bold text-[#233D29] text-center uppercase tracking-wider">
-                    </div>
-                </div>
-
-                <div>
-                    <label for="newUserStartModeSelect" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Start-Workout für neuen Nutzer</label>
-                    <select id="newUserStartModeSelect"
-                        class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white focus:border-[#233D29] focus:outline-none text-xs font-medium text-slate-800">
-                        <option value="blank">Leeres Workout (komplett selbst eintragen)</option>
-                        <option value="push_a">Mit „Push Day A“ Vorlage starten</option>
-                    </select>
-                </div>
-
-                <p id="newUserError" class="text-xs text-rose-600 font-medium hidden">Bitte gib einen Namen ein.</p>
-
-                <button type="button" onclick="createNewUser()"
-                    class="w-full py-2.5 rounded-xl bg-[#233D29] hover:bg-[#1b3020] text-white text-xs font-semibold transition shadow-xs">
-                    + Nutzer erstellen &amp; wechseln
-                </button>
-            </div>
+  <!-- APP BEREICH -->
+  <div id="appView" class="hidden max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+      <div class="flex items-center gap-3">
+        <div id="userInitials" class="w-10 h-10 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-sm">
+          RN
         </div>
-    </div>
+        <div>
+          <div class="font-bold text-base">REPNOTE</div>
+          <div id="userEmailLabel" class="text-xs text-slate-500"></div>
+        </div>
+      </div>
 
-    <script>
-        // Speicher-Schlüssel für Nutzerprofile, aktiven Nutzer und Tageseinträge
-        const USERS_STORAGE_KEY = 'repnote_v2_users_list';
-        const ACTIVE_USER_KEY = 'repnote_v2_active_user_id';
-        const ENTRY_STORAGE_PREFIX = 'repnote_v2_entry_';
-        const DEFAULT_DATE = '2026-12-14';
+      <div class="flex items-center gap-2">
+        <input id="workoutDate" type="date"
+          class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        <button id="logoutBtn" type="button"
+          class="rounded-xl border border-slate-300 hover:bg-slate-100 px-3.5 py-2 text-sm font-medium">
+          Abmelden
+        </button>
+      </div>
+    </header>
 
-        // Initialen automatisch aus einem vollständigen Namen ableiten (z.B. "Tobias Hammes" -> "TH")
-        function computeInitialsFromName(fullName) {
-            const cleaned = (fullName || '').trim().replace(/\s+/g, ' ');
-            if (!cleaned) return 'NU';
-            const parts = cleaned.split(' ');
-            if (parts.length === 1) {
-                return parts[0].slice(0, 2).toUpperCase();
-            }
-            const first = parts[0].charAt(0);
-            const last = parts[parts.length - 1].charAt(0);
-            return (first + last).toUpperCase();
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Trainingseinheit</p>
+          <h2 class="text-xl font-bold">Übungen & Sätze</h2>
+        </div>
+        <button id="addExerciseBtn" type="button"
+          class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 text-sm font-semibold">
+          + Übung
+        </button>
+      </div>
+
+      <div id="exercisesList" class="space-y-3"></div>
+
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
+        <span id="saveStatus" class="text-xs text-slate-500">Bereit</span>
+        <button id="saveWorkoutBtn" type="button"
+          class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 text-sm font-semibold">
+          In Cloud speichern
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://pvygvydvixyinqyjhtzz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_PvfUZ8X8O9nzTZ2olT9C9w_2AmSzXAs";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let isRegisterMode = false;
+    let currentUser = null;
+    let exercises = [];
+
+    const authView = document.getElementById("authView");
+    const appView = document.getElementById("appView");
+    const authForm = document.getElementById("authForm");
+    const nameField = document.getElementById("nameField");
+    const fullNameInput = document.getElementById("fullNameInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const authMessage = document.getElementById("authMessage");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authSwitchText = document.getElementById("authSwitchText");
+    const authSwitchBtn = document.getElementById("authSwitchBtn");
+    const userInitials = document.getElementById("userInitials");
+    const userEmailLabel = document.getElementById("userEmailLabel");
+    const workoutDateInput = document.getElementById("workoutDate");
+    const exercisesList = document.getElementById("exercisesList");
+    const saveStatus = document.getElementById("saveStatus");
+
+    workoutDateInput.value = new Date().toISOString().slice(0, 10);
+
+    function computeInitials(user) {
+      const name = (user?.user_metadata?.full_name || "").trim();
+      if (name) {
+        return name.split(/\s+/).slice(0, 2).map(p => p[0].toUpperCase()).join("");
+      }
+      const mail = user?.email || "RN";
+      return mail.slice(0, 2).toUpperCase();
+    }
+
+    function showAuthError(msg) {
+      authMessage.textContent = msg;
+      authMessage.classList.remove("hidden");
+    }
+
+    function clearAuthError() {
+      authMessage.textContent = "";
+      authMessage.classList.add("hidden");
+    }
+
+    authSwitchBtn.addEventListener("click", () => {
+      isRegisterMode = !isRegisterMode;
+      clearAuthError();
+      nameField.classList.toggle("hidden", !isRegisterMode);
+      authSubmitBtn.textContent = isRegisterMode ? "Konto erstellen" : "Einloggen";
+      authSwitchText.textContent = isRegisterMode ? "Bereits registriert?" : "Noch kein Konto?";
+      authSwitchBtn.textContent = isRegisterMode ? "Zum Login" : "Jetzt registrieren";
+    });
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAuthError();
+      authSubmitBtn.disabled = true;
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const fullName = fullNameInput.value.trim();
+
+      try {
+        if (isRegisterMode) {
+          const { error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName } }
+          });
+          if (error) throw error;
+          showAuthError("Registrierung erfolgreich. Falls E-Mail-Bestätigung aktiv ist, Postfach prüfen – sonst direkt einloggen.");
+        } else {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
         }
-
-        // Standard-Nutzerprofil anlegen
-        function createDefaultUsers() {
-            return [
-                {
-                    id: 'user-tobias-hammes',
-                    name: 'Tobias Hammes',
-                    initials: 'TH',
-                    customInitials: false
-                }
-            ];
-        }
-
-        // Nutzerliste aus localStorage laden
-        function loadUsers() {
-            try {
-                const raw = localStorage.getItem(USERS_STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-                }
-            } catch (e) {
-                console.warn('Nutzerliste konnte nicht geladen werden:', e);
-            }
-            const defaults = createDefaultUsers();
-            saveUsers(defaults);
-            return defaults;
-        }
-
-        // Nutzerliste in localStorage speichern
-        function saveUsers(usersList) {
-            try {
-                localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList));
-            } catch (e) {
-                console.warn('Nutzerliste konnte nicht gespeichert werden:', e);
-            }
-        }
-
-        // Aktive Nutzer-ID laden
-        function loadActiveUserId(usersList) {
-            try {
-                const savedId = localStorage.getItem(ACTIVE_USER_KEY);
-                if (savedId && usersList.some(u => u.id === savedId)) {
-                    return savedId;
-                }
-            } catch (e) {
-                console.warn('Aktiver Nutzer konnte nicht gelesen werden:', e);
-            }
-            return usersList[0].id;
-        }
-
-        // Aktive Nutzer-ID speichern
-        function saveActiveUserId(userId) {
-            try {
-                localStorage.setItem(ACTIVE_USER_KEY, userId);
-            } catch (e) {
-                console.warn('Aktiver Nutzer konnte nicht gespeichert werden:', e);
-            }
-        }
-
-        let users = loadUsers();
-        let activeUserId = loadActiveUserId(users);
-        let newUserInitialsTouched = false;
-
-        // Aktives Nutzerobjekt ermitteln
-        function getActiveUser() {
-            return users.find(u => u.id === activeUserId) || users[0];
-        }
-
-        // Eindeutigen Speicher-Schlüssel pro Nutzer und Datum erzeugen
-        function getEntryStorageKey(userId, dateStr) {
-            return `${ENTRY_STORAGE_PREFIX}${userId}_${dateStr}`;
-        }
-
-        // Standard-Trainingseinheit ("PUSH DAY A") erstellen
-        function createPushDayAData(dateStr = DEFAULT_DATE) {
-            return {
-                date: dateStr,
-                sessionSubtitle: 'PUSH DAY A',
-                duration: '1h 45min',
-                bodyWeight: '78,6',
-                rating: 100,
-                setColumns: 4,
-                exercises: [
-                    {
-                        id: 'ex-1',
-                        name: 'Bankdrücken',
-                        equipment: 'Langhantel',
-                        sets: [
-                            { reps: '10', weight: '80 kg' },
-                            { reps: '10', weight: '75 kg' },
-                            { reps: '9',  weight: '70 kg' },
-                            { reps: '8',  weight: '70 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-2',
-                        name: 'Seitheben',
-                        equipment: 'Kurzhanteln',
-                        sets: [
-                            { reps: '15', weight: '12 kg' },
-                            { reps: '14', weight: '12 kg' },
-                            { reps: '12', weight: '12 kg' },
-                            { reps: '12', weight: '11 kg' },
-                            { reps: '12', weight: '10 kg' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-3',
-                        name: 'Schrägbankdrücken',
-                        equipment: 'Langhantel / Kurzhanteln',
-                        sets: [
-                            { reps: '12', weight: '55 kg' },
-                            { reps: '10', weight: '55 kg' },
-                            { reps: '11', weight: '50 kg' },
-                            { reps: '10', weight: '50 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-4',
-                        name: 'Trizeps Extensions',
-                        equipment: 'Kabelturm',
-                        sets: [
-                            { reps: '14', weight: '50 kg' },
-                            { reps: '13', weight: '50 kg' },
-                            { reps: '12', weight: '50 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-5',
-                        name: 'Überkopfdrücken',
-                        equipment: 'Maschine',
-                        sets: [
-                            { reps: '12', weight: '30 kg' },
-                            { reps: '12', weight: '30 kg' },
-                            { reps: '11', weight: '30 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-6',
-                        name: 'Enge Liegestütze',
-                        equipment: 'Boden',
-                        sets: [
-                            { reps: '12', weight: '+10 kg' },
-                            { reps: '11', weight: '+10 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-7',
-                        name: 'Trizepsdrücken',
-                        equipment: 'Maschine',
-                        sets: [
-                            { reps: '14', weight: '40 kg' },
-                            { reps: '12', weight: '40 kg' },
-                            { reps: '12', weight: '35 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    },
-                    {
-                        id: 'ex-8',
-                        name: 'Reverse Flyes',
-                        equipment: 'Maschine',
-                        sets: [
-                            { reps: '15', weight: '25 kg' },
-                            { reps: '14', weight: '25 kg' },
-                            { reps: '12', weight: '25 kg' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' },
-                            { reps: '',   weight: '' }
-                        ]
-                    }
-                ],
-                cardio: [
-                    { id: 'c-1', name: 'Stairmaster', time: '5min', distance: '207 Stufen', hr: 'Ø216' },
-                    { id: 'c-2', name: 'Joggen', time: '15min', distance: '3,9km', hr: 'Ø189' }
-                ],
-                notes: 'Warm-up: 5min Seilspringen · Zum Schluss 10min dehnen!\nTrizepsdrücken + Reverse Flyes als Superset · Super Workout heute!'
-            };
-        }
-
-        // Leere Trainingseinheit erstellen
-        function createBlankSessionData(dateStr = DEFAULT_DATE) {
-            return {
-                date: dateStr,
-                sessionSubtitle: 'MEIN WORKOUT',
-                duration: '',
-                bodyWeight: '',
-                rating: 80,
-                setColumns: 4,
-                exercises: [],
-                cardio: [],
-                notes: ''
-            };
-        }
-
-        // Vordefinierte Trainingsvorlagen
-        const PRESETS = {
-            push_a: () => createPushDayAData(state.date),
-            pull_b: () => ({
-                date: state.date,
-                sessionSubtitle: 'PULL DAY B',
-                duration: '1h 25min',
-                bodyWeight: '78,4',
-                rating: 80,
-                setColumns: 4,
-                exercises: [
-                    { id: 'p-1', name: 'Klimmzüge', equipment: 'Körpergewicht', sets: [{reps:'10',weight:'0 kg'},{reps:'9',weight:'0 kg'},{reps:'8',weight:'0 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] },
-                    { id: 'p-2', name: 'Langhantelrudern', equipment: 'Langhantel', sets: [{reps:'10',weight:'70 kg'},{reps:'10',weight:'70 kg'},{reps:'9',weight:'65 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] },
-                    { id: 'p-3', name: 'Latzug', equipment: 'Kabelturm', sets: [{reps:'12',weight:'60 kg'},{reps:'11',weight:'60 kg'},{reps:'10',weight:'55 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] },
-                    { id: 'p-4', name: 'Face Pulls', equipment: 'Kabelturm', sets: [{reps:'15',weight:'25 kg'},{reps:'15',weight:'25 kg'},{reps:'14',weight:'25 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] }
-                ],
-                cardio: [
-                    { id: 'pc-1', name: 'Rudergerät', time: '10min', distance: '2,2km', hr: 'Ø154' }
-                ],
-                notes: 'Saubere Zugbewegung und kontrollierte Exzentrik.'
-            }),
-            legs: () => ({
-                date: state.date,
-                sessionSubtitle: 'BEINE & CORE',
-                duration: '1h 30min',
-                bodyWeight: '78,5',
-                rating: 100,
-                setColumns: 4,
-                exercises: [
-                    { id: 'l-1', name: 'Kniebeugen', equipment: 'Langhantel', sets: [{reps:'8',weight:'100 kg'},{reps:'8',weight:'100 kg'},{reps:'7',weight:'95 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] },
-                    { id: 'l-2', name: 'Beinpresse', equipment: 'Maschine', sets: [{reps:'12',weight:'180 kg'},{reps:'12',weight:'180 kg'},{reps:'11',weight:'170 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] },
-                    { id: 'l-3', name: 'Beinbeuger', equipment: 'Maschine', sets: [{reps:'14',weight:'45 kg'},{reps:'12',weight:'45 kg'},{reps:'12',weight:'40 kg'},{reps:'',weight:''},{reps:'',weight:''},{reps:'',weight:''}] }
-                ],
-                cardio: [],
-                notes: 'Warm-up: 8min Mobility & Hüftöffnung.'
-            }),
-            blank: () => ({
-                date: state.date,
-                sessionSubtitle: 'NEUE EINHEIT',
-                duration: '',
-                bodyWeight: '',
-                rating: 80,
-                setColumns: 4,
-                exercises: [],
-                cardio: [],
-                notes: ''
-            })
-        };
-
-        let state = loadEntryForDate(DEFAULT_DATE);
-        let activeTab = 'training';
-        let editingSetTarget = null; // { exIndex, setIndex }
-
-        // Eintrag für aktiven Nutzer und Datum laden
-        function loadEntryForDate(dateStr, fallbackMode = 'push_a') {
-            const user = getActiveUser();
-            const key = getEntryStorageKey(user.id, dateStr);
-            try {
-                const raw = localStorage.getItem(key);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    const base = fallbackMode === 'blank' ? createBlankSessionData(dateStr) : createPushDayAData(dateStr);
-                    return {
-                        ...base,
-                        ...parsed,
-                        date: dateStr
-                    };
-                }
-            } catch (e) {
-                console.warn('localStorage nicht verfügbar:', e);
-            }
-            if (fallbackMode === 'blank' && user.id !== 'user-tobias-hammes') {
-                return createBlankSessionData(dateStr);
-            }
-            return createPushDayAData(dateStr);
-        }
-
-        // Aktuellen Zustand lokal speichern
-        function persistState(showMessage = false) {
-            const user = getActiveUser();
-            try {
-                localStorage.setItem(getEntryStorageKey(user.id, state.date), JSON.stringify(state));
-                if (showMessage) showToast(`Gespeichert für ${user.initials}`);
-            } catch (e) {
-                console.warn('Speichern fehlgeschlagen:', e);
-            }
-        }
-
-        // Datum im deutschen Format ausgeben: "Mo., 14. Dezember 2026"
-        function formatGermanDate(isoDate) {
-            const parts = isoDate.split('-').map(Number);
-            if (parts.length !== 3) return isoDate;
-            const d = new Date(parts[0], parts[1] - 1, parts[2]);
-            const weekdays = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
-            const months = [
-                'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-                'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
-            ];
-            return `${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
-        }
-
-        // Datumsänderung aus dem Kalender-Input verarbeiten
-        function handleDateInput(newIsoDate) {
-            if (!newIsoDate) return;
-            state = loadEntryForDate(newIsoDate);
-            renderAll();
-            showToast(`Datum: ${formatGermanDate(newIsoDate)}`);
-        }
-
-        // Datum um +/- Tage verschieben
-        function stepDate(deltaDays) {
-            const parts = state.date.split('-').map(Number);
-            const d = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            handleDateInput(`${y}-${m}-${day}`);
-        }
-
-        // Auf Standarddatum zurücksetzen
-        function resetToDefaultToday(e) {
-            if (e) e.preventDefault();
-            state = loadEntryForDate(DEFAULT_DATE);
-            renderAll();
-        }
-
-        // Zwischen "Training" und "Cardio" umschalten
-        function switchTab(tab) {
-            activeTab = tab;
-            const trainingBtn = document.getElementById('tabTrainingBtn');
-            const cardioBtn = document.getElementById('tabCardioBtn');
-            const trainingView = document.getElementById('trainingView');
-            const cardioView = document.getElementById('cardioView');
-
-            if (tab === 'training') {
-                trainingBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 bg-forest text-white shadow-xs';
-                trainingBtn.setAttribute('aria-selected', 'true');
-                cardioBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 text-slate-600 hover:text-slate-900';
-                cardioBtn.setAttribute('aria-selected', 'false');
-                trainingView.classList.remove('hidden');
-                cardioView.classList.add('hidden');
-            } else {
-                cardioBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 bg-forest text-white shadow-xs';
-                cardioBtn.setAttribute('aria-selected', 'true');
-                trainingBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 text-slate-600 hover:text-slate-900';
-                trainingBtn.setAttribute('aria-selected', 'false');
-                cardioView.classList.remove('hidden');
-                trainingView.classList.add('hidden');
-            }
-        }
-
-        // Vorlage auf aktuelle Einheit anwenden
-        function applySessionPreset(presetKey) {
-            if (!PRESETS[presetKey]) return;
-            state = PRESETS[presetKey]();
-            persistState(true);
-            renderAll();
-            document.getElementById('sessionPresetSelect').value = '';
-        }
-
-        // Metadatenfeld aktualisieren und speichern
-        function updateMetaField(field, value) {
-            state[field] = value;
-            persistState(false);
-        }
-
-        // Satzanzeige formatieren: "10 × 80 kg" oder "-"
-        function formatSetDisplay(setObj) {
-            const reps = (setObj.reps || '').trim();
-            const weight = (setObj.weight || '').trim();
-            if (!reps && !weight) return '-';
-            if (reps && weight) {
-                const hasUnit = /kg/i.test(weight);
-                return `${reps} × ${hasUnit ? weight : weight + ' kg'}`;
-            }
-            return reps || weight;
-        }
-
-        // Gesamte Ansicht neu rendern
-        function renderAll() {
-            const activeUser = getActiveUser();
-            const initials = (activeUser.initials || computeInitialsFromName(activeUser.name)).toUpperCase();
-
-            document.getElementById('headerInitialsBadge').textContent = initials;
-            document.getElementById('headerInitialsBadge').title = `${activeUser.name} (${initials}) – Nutzer wechseln`;
-            document.getElementById('activeUserFullNameLabel').textContent = activeUser.name;
-
-            document.getElementById('datePickerInput').value = state.date;
-            document.getElementById('formattedDateLabel').textContent = formatGermanDate(state.date);
-            document.getElementById('sessionSubtitleInput').value = state.sessionSubtitle || 'PUSH DAY A';
-            document.getElementById('notesInput').value = state.notes || '';
-            document.getElementById('durationInput').value = state.duration || '';
-            document.getElementById('weightInput').value = state.bodyWeight || '';
-
-            renderRatingBar();
-            renderExerciseTable();
-            renderCardioTable();
-            updateTotals();
-        }
-
-        // Bewertungsleiste rendern
-        function renderRatingBar() {
-            const bar = document.getElementById('ratingBar');
-            const options = [20, 40, 60, 80, 100];
-            document.getElementById('ratingValueText').textContent = `${state.rating || 0}%`;
-
-            bar.innerHTML = options.map(val => {
-                const active = state.rating === val;
-                return `
-                    <button type="button" onclick="selectRating(${val})"
-                        class="py-1.5 rounded-lg text-[11px] font-semibold transition border tabular-nums-clean ${
-                            active
-                            ? 'bg-forest text-white border-forest shadow-2xs'
-                            : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:border-slate-300'
-                        }">
-                        ${val}%
-                    </button>
-                `;
-            }).join('');
-        }
-
-        // Bewertung auswählen
-        function selectRating(val) {
-            state.rating = val;
-            renderRatingBar();
-            persistState(true);
-        }
-
-        // Übungstabelle rendern
-        function renderExerciseTable() {
-            const cols = state.setColumns || 4;
-            const thead = document.getElementById('exerciseTableHead');
-            const tbody = document.getElementById('exerciseTableBody');
-
-            let headCells = `<th class="py-3.5 px-5 sm:px-7 text-left min-w-[210px] w-[32%]">ÜBUNG</th>`;
-            for (let i = 1; i <= cols; i++) {
-                headCells += `<th class="py-3.5 px-3 text-center">SATZ ${i}</th>`;
-            }
-            headCells += `<th class="py-3.5 px-3 w-12 text-right">
-                ${cols < 6 ? `<button type="button" onclick="addSetColumn()" title="Satz-Spalte hinzufügen" class="text-slate-400 hover:text-forest font-bold text-sm leading-none">+</button>` : ''}
-            </th>`;
-            thead.innerHTML = headCells;
-
-            if (!state.exercises || state.exercises.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="${cols + 2}" class="py-10 text-center text-sm text-slate-400">
-                            Noch keine Übungen eingetragen. Klicke oben auf <button type="button" onclick="openAddExerciseModal()" class="text-[#233D29] font-semibold underline hover:no-underline">+ Übung</button>, um dein Workout zu starten.
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-
-            tbody.innerHTML = state.exercises.map((ex, exIdx) => {
-                const numStr = String(exIdx + 1).padStart(2, '0');
-                let setCellsHtml = '';
-
-                for (let sIdx = 0; sIdx < cols; sIdx++) {
-                    const sObj = ex.sets[sIdx] || { reps: '', weight: '' };
-                    const displayText = formatSetDisplay(sObj);
-                    const isEmpty = displayText === '-';
-
-                    setCellsHtml += `
-                        <td class="py-4 px-2 sm:px-3 text-center align-middle">
-                            <button type="button" onclick="openSetModal(${exIdx}, ${sIdx})"
-                                title="Satz ${sIdx + 1} bearbeiten"
-                                class="w-full py-1.5 px-2 rounded-lg text-xs sm:text-sm tabular-nums-clean transition ${
-                                    isEmpty
-                                    ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 font-normal'
-                                    : 'text-slate-800 hover:bg-forest-soft/55 font-medium'
-                                }">
-                                ${escapeHtml(displayText)}
-                            </button>
-                        </td>
-                    `;
-                }
-
-                return `
-                    <tr class="hover:bg-slate-50/45 transition group">
-                        <td class="py-4 px-5 sm:px-7 align-middle">
-                            <div class="flex items-start gap-3.5">
-                                <span class="text-xs font-medium text-slate-400 pt-1 select-none tabular-nums-clean">${numStr}</span>
-                                <div class="min-w-0 flex-1">
-                                    <input type="text" value="${escapeHtml(ex.name)}"
-                                        oninput="updateExerciseName(${exIdx}, this.value)"
-                                        placeholder="Übungsname..."
-                                        aria-label="Übungsname"
-                                        class="block w-full bg-transparent font-display text-sm sm:text-[15px] font-bold text-slate-900 focus:outline-none focus:bg-slate-100/70 rounded px-1 -mx-1">
-                                    <input type="text" value="${escapeHtml(ex.equipment)}"
-                                        oninput="updateExerciseEquipment(${exIdx}, this.value)"
-                                        placeholder="Gerät / Zusatz..."
-                                        aria-label="Gerät oder Zusatz"
-                                        class="block w-full bg-transparent text-xs text-slate-400 focus:outline-none focus:text-slate-700 rounded px-1 -mx-1 mt-0.5">
-                                </div>
-                            </div>
-                        </td>
-                        ${setCellsHtml}
-                        <td class="py-4 px-3 text-center align-middle">
-                            <button type="button" onclick="deleteExercise(${exIdx})" title="Übung löschen"
-                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M3 6h18" />
-                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                                </svg>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        // Dialog zum Hinzufügen einer eigenen Übung öffnen
-        function openAddExerciseModal() {
-            document.getElementById('newExNameInput').value = '';
-            document.getElementById('newExEquipmentInput').value = '';
-            document.getElementById('newExSetCountSelect').value = String(state.setColumns || 4);
-            document.getElementById('newExFirstReps').value = '';
-            document.getElementById('newExFirstWeight').value = '';
-            document.getElementById('addExerciseError').classList.add('hidden');
-            document.getElementById('addExerciseModal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('newExNameInput').focus(), 20);
-        }
-
-        // Dialog zum Hinzufügen schließen
-        function closeAddExerciseModal() {
-            document.getElementById('addExerciseModal').classList.add('hidden');
-        }
-
-        // Schließen bei Klick auf Hintergrund
-        function closeAddExerciseModalOnBackdrop(e) {
-            if (e.target.id === 'addExerciseModal') closeAddExerciseModal();
-        }
-
-        // Neue Übung übernehmen
-        function confirmAddExercise() {
-            const nameInput = document.getElementById('newExNameInput');
-            const name = nameInput.value.trim();
-            if (!name) {
-                document.getElementById('addExerciseError').classList.remove('hidden');
-                nameInput.focus();
-                return;
-            }
-
-            const equipment = document.getElementById('newExEquipmentInput').value.trim();
-            const chosenSetCount = parseInt(document.getElementById('newExSetCountSelect').value, 10) || 4;
-            const firstReps = document.getElementById('newExFirstReps').value.trim();
-            let firstWeight = document.getElementById('newExFirstWeight').value.trim();
-            if (firstWeight && !/kg$/i.test(firstWeight)) {
-                firstWeight = `${firstWeight} kg`;
-            }
-
-            if (chosenSetCount > (state.setColumns || 4)) {
-                state.setColumns = chosenSetCount;
-            }
-
-            const sets = Array.from({ length: 6 }, (_, idx) => {
-                if (idx === 0 && (firstReps || firstWeight)) {
-                    return { reps: firstReps, weight: firstWeight };
-                }
-                return { reps: '', weight: '' };
-            });
-
-            state.exercises.push({
-                id: 'ex-' + Date.now(),
-                name,
-                equipment,
-                sets
-            });
-
-            persistState(true);
-            renderExerciseTable();
-            updateTotals();
-            closeAddExerciseModal();
-        }
-
-        // Übung entfernen
-        function deleteExercise(exIdx) {
-            state.exercises.splice(exIdx, 1);
-            persistState(true);
-            renderExerciseTable();
-            updateTotals();
-        }
-
-        // Zusätzliche Satzspalte bis maximal 6 Sätze hinzufügen
-        function addSetColumn() {
-            if ((state.setColumns || 4) < 6) {
-                state.setColumns = (state.setColumns || 4) + 1;
-                persistState(true);
-                renderExerciseTable();
-            }
-        }
-
-        // Übungsnamen aktualisieren
-        function updateExerciseName(exIdx, val) {
-            state.exercises[exIdx].name = val;
-            persistState(false);
-        }
-
-        // Gerät / Zusatz einer Übung aktualisieren
-        function updateExerciseEquipment(exIdx, val) {
-            state.exercises[exIdx].equipment = val;
-            persistState(false);
-        }
-
-        // Satz-Editor-Modal öffnen
-        function openSetModal(exIdx, setIdx) {
-            const ex = state.exercises[exIdx];
-            if (!ex) return;
-            if (!ex.sets[setIdx]) ex.sets[setIdx] = { reps: '', weight: '' };
-
-            editingSetTarget = { exIndex: exIdx, setIndex: setIdx };
-            document.getElementById('modalSetSubtitle').textContent = `SATZ ${setIdx + 1}`;
-            document.getElementById('modalExerciseName').textContent = ex.name || 'Übung';
-            document.getElementById('editRepsInput').value = ex.sets[setIdx].reps || '';
-            document.getElementById('editWeightInput').value = ex.sets[setIdx].weight || '';
-            document.getElementById('setEditorModal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('editRepsInput').focus(), 20);
-        }
-
-        // Satz-Editor-Modal schließen
-        function closeSetModal() {
-            editingSetTarget = null;
-            document.getElementById('setEditorModal').classList.add('hidden');
-        }
-
-        // Satz-Modal bei Klick auf Hintergrund schließen
-        function closeSetModalOnBackdrop(e) {
-            if (e.target.id === 'setEditorModal') closeSetModal();
-        }
-
-        // Satzwerte speichern
-        function saveSetModal() {
-            if (!editingSetTarget) return;
-            const { exIndex, setIndex } = editingSetTarget;
-            const ex = state.exercises[exIndex];
-            if (!ex) return;
-
-            const reps = document.getElementById('editRepsInput').value.trim();
-            let weight = document.getElementById('editWeightInput').value.trim();
-            if (weight && !/kg$/i.test(weight) && !/^\+/.test(weight)) {
-                weight = `${weight} kg`;
-            }
-
-            ex.sets[setIndex] = { reps, weight };
-            persistState(true);
-            renderExerciseTable();
-            updateTotals();
-            closeSetModal();
-        }
-
-        // Aktuellen Satz leeren
-        function clearCurrentModalSet() {
-            if (!editingSetTarget) return;
-            const { exIndex, setIndex } = editingSetTarget;
-            const ex = state.exercises[exIndex];
-            if (!ex) return;
-
-            ex.sets[setIndex] = { reps: '', weight: '' };
-            persistState(true);
-            renderExerciseTable();
-            updateTotals();
-            closeSetModal();
-        }
-
-        // Cardio-Tabelle rendern
-        function renderCardioTable() {
-            const tbody = document.getElementById('cardioTableBody');
-            if (!tbody) return;
-
-            if (!state.cardio || state.cardio.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="5" class="py-10 text-center text-sm text-slate-400">
-                            Noch keine Cardio-Einheiten eingetragen. Klicke auf <button type="button" onclick="addCardioItem()" class="text-[#233D29] font-semibold underline hover:no-underline">+ Cardio-Einheit</button>.
-                        </td>
-                    </tr>
-                `;
-                updateCardioTotalTime();
-                return;
-            }
-
-            tbody.innerHTML = state.cardio.map((item, idx) => `
-                <tr class="hover:bg-slate-50/45 transition">
-                    <td class="py-3.5 px-6">
-                        <input type="text" value="${escapeHtml(item.name)}"
-                            oninput="updateCardioField(${idx}, 'name', this.value)"
-                            placeholder="z.B. Stairmaster, Joggen..."
-                            class="w-full bg-transparent font-display text-sm font-bold text-slate-900 focus:outline-none">
-                    </td>
-                    <td class="py-3.5 px-4 text-center">
-                        <input type="text" value="${escapeHtml(item.time)}"
-                            oninput="updateCardioField(${idx}, 'time', this.value); updateCardioTotalTime();"
-                            placeholder="z.B. 15min"
-                            class="w-full bg-transparent text-sm text-slate-700 text-center tabular-nums-clean focus:outline-none">
-                    </td>
-                    <td class="py-3.5 px-4 text-center">
-                        <input type="text" value="${escapeHtml(item.distance)}"
-                            oninput="updateCardioField(${idx}, 'distance', this.value)"
-                            placeholder="z.B. 3,9km"
-                            class="w-full bg-transparent text-sm text-slate-700 text-center tabular-nums-clean focus:outline-none">
-                    </td>
-                    <td class="py-3.5 px-4 text-center">
-                        <input type="text" value="${escapeHtml(item.hr)}"
-                            oninput="updateCardioField(${idx}, 'hr', this.value)"
-                            placeholder="z.B. Ø189"
-                            class="w-full bg-transparent text-sm text-slate-700 text-center tabular-nums-clean focus:outline-none">
-                    </td>
-                    <td class="py-3.5 px-3 text-center">
-                        <button type="button" onclick="deleteCardioItem(${idx})" title="Cardio-Einheit löschen"
-                            class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M3 6h18" />
-                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                            </svg>
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
-
-            updateCardioTotalTime();
-        }
-
-        // Neue Cardio-Zeile hinzufügen
-        function addCardioItem() {
-            if (!Array.isArray(state.cardio)) state.cardio = [];
-            state.cardio.push({
-                id: 'c-' + Date.now(),
-                name: '',
-                time: '',
-                distance: '',
-                hr: ''
-            });
-            persistState(true);
-            renderCardioTable();
-        }
-
-        // Cardio-Feld aktualisieren
-        function updateCardioField(idx, field, value) {
-            if (!state.cardio[idx]) return;
-            state.cardio[idx][field] = value;
-            persistState(false);
-        }
-
-        // Cardio-Zeile löschen
-        function deleteCardioItem(idx) {
-            state.cardio.splice(idx, 1);
-            persistState(true);
-            renderCardioTable();
-        }
-
-        // Gesamt-Cardiozeit berechnen
-        function updateCardioTotalTime() {
-            const el = document.getElementById('cardioTotalTime');
-            if (!el) return;
-            let totalMinutes = 0;
-            (state.cardio || []).forEach(item => {
-                const match = String(item.time || '').match(/(\d+(?:[.,]\d+)?)/);
-                if (match) {
-                    totalMinutes += parseFloat(match[1].replace(',', '.'));
-                }
-            });
-            el.textContent = `${totalMinutes} min`;
-        }
-
-        // Satzanzahl und Gesamtvolumen berechnen
-        function updateTotals() {
-            let totalSets = 0;
-            let totalVolume = 0;
-
-            (state.exercises || []).forEach(ex => {
-                (ex.sets || []).forEach(s => {
-                    const repsMatch = String(s.reps || '').match(/(\d+(?:[.,]\d+)?)/);
-                    const weightMatch = String(s.weight || '').match(/(\d+(?:[.,]\d+)?)/);
-                    if (repsMatch || weightMatch) {
-                        totalSets += 1;
-                    }
-                    if (repsMatch && weightMatch) {
-                        const reps = parseFloat(repsMatch[1].replace(',', '.'));
-                        const weight = parseFloat(weightMatch[1].replace(',', '.'));
-                        if (!Number.isNaN(reps) && !Number.isNaN(weight)) {
-                            totalVolume += reps * weight;
-                        }
-                    }
-                });
-            });
-
-            const setsEl = document.getElementById('totalSetsCount');
-            const volEl = document.getElementById('totalVolumeDisplay');
-            if (setsEl) setsEl.textContent = String(totalSets);
-            if (volEl) volEl.textContent = `${Math.round(totalVolume).toLocaleString('de-DE')} kg`;
-        }
-
-        // Nutzer- & Initialen-Modal öffnen
-        function openUserModal() {
-            const activeUser = getActiveUser();
-            const initials = (activeUser.initials || computeInitialsFromName(activeUser.name)).toUpperCase();
-
-            document.getElementById('modalCurrentBadge').textContent = initials;
-            document.getElementById('modalCurrentUserTitle').textContent = activeUser.name;
-
-            document.getElementById('editActiveNameInput').value = activeUser.name;
-            document.getElementById('editActiveInitialsInput').value = initials;
-
-            document.getElementById('newUserNameInput').value = '';
-            document.getElementById('newUserInitialsInput').value = '';
-            document.getElementById('newUserStartModeSelect').value = 'blank';
-            document.getElementById('newUserError').classList.add('hidden');
-            newUserInitialsTouched = false;
-
-            renderUserProfileList();
-            document.getElementById('userModal').classList.remove('hidden');
-        }
-
-        // Nutzer-Modal schließen
-        function closeUserModal() {
-            document.getElementById('userModal').classList.add('hidden');
-        }
-
-        // Nutzer-Modal bei Klick auf Hintergrund schließen
-        function closeUserModalOnBackdrop(e) {
-            if (e.target.id === 'userModal') closeUserModal();
-        }
-
-        // Liste aller Nutzerprofile rendern
-        function renderUserProfileList() {
-            const listEl = document.getElementById('userProfileList');
-            listEl.innerHTML = users.map(u => {
-                const isCurrent = u.id === activeUserId;
-                const uInitials = (u.initials || computeInitialsFromName(u.name)).toUpperCase();
-                return `
-                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${
-                        isCurrent ? 'bg-[#DDE7DC]/45 border-[#233D29]/30' : 'bg-white border-slate-200/80 hover:border-slate-300'
-                    } transition">
-                        <button type="button" onclick="switchActiveUser('${u.id}')" class="flex items-center gap-3 flex-1 text-left min-w-0">
-                            <span class="w-9 h-9 rounded-full bg-[#DDE7DC] text-[#233D29] font-display text-xs font-bold flex items-center justify-center shrink-0">
-                                ${escapeHtml(uInitials)}
-                            </span>
-                            <span class="truncate">
-                                <span class="block text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(u.name)}</span>
-                                <span class="block text-[11px] text-slate-500">${isCurrent ? 'Aktives Profil' : 'Zum Wechseln klicken'}</span>
-                            </span>
-                        </button>
-                        ${users.length > 1 && !isCurrent ? `
-                            <button type="button" onclick="deleteUserProfile('${u.id}')" title="Profil entfernen"
-                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M3 6h18" />
-                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                                </svg>
-                            </button>
-                        ` : ''}
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // Zu einem anderen Nutzerprofil wechseln
-        function switchActiveUser(userId) {
-            if (!users.some(u => u.id === userId)) return;
-            persistState(false);
-            activeUserId = userId;
-            saveActiveUserId(activeUserId);
-            state = loadEntryForDate(state.date);
-            renderAll();
-            closeUserModal();
-            const u = getActiveUser();
-            showToast(`Aktiv: ${u.name} (${u.initials})`);
-        }
-
-        // Initialen beim Bearbeiten des aktiven Namens mitführen
-        function onEditActiveNameInput(val) {
-            const activeUser = getActiveUser();
-            if (!activeUser.customInitials) {
-                document.getElementById('editActiveInitialsInput').value = computeInitialsFromName(val);
-            }
-        }
-
-        // Manuelle Änderung der Initialen im aktiven Profil merken
-        function onEditActiveInitialsInput(val) {
-            const activeUser = getActiveUser();
-            activeUser.customInitials = val.trim().length > 0;
-        }
-
-        // Initialen des aktiven Profils aus dem Namen neu berechnen
-        function autoFillActiveInitials() {
-            const nameVal = document.getElementById('editActiveNameInput').value;
-            const computed = computeInitialsFromName(nameVal);
-            document.getElementById('editActiveInitialsInput').value = computed;
-            getActiveUser().customInitials = false;
-        }
-
-        // Änderungen am aktiven Nutzerprofil speichern
-        function saveActiveUserProfile() {
-            const activeUser = getActiveUser();
-            const newName = document.getElementById('editActiveNameInput').value.trim();
-            if (!newName) return;
-
-            let rawInitials = document.getElementById('editActiveInitialsInput').value.trim().toUpperCase();
-            if (!rawInitials) {
-                rawInitials = computeInitialsFromName(newName);
-            }
-
-            activeUser.name = newName;
-            activeUser.initials = rawInitials.slice(0, 3);
-            saveUsers(users);
-            renderAll();
-            renderUserProfileList();
-            document.getElementById('modalCurrentBadge').textContent = activeUser.initials;
-            document.getElementById('modalCurrentUserTitle').textContent = activeUser.name;
-            showToast(`Profil gespeichert: ${activeUser.initials}`);
-        }
-
-        // Initialen für neuen Nutzer automatisch vorschlagen
-        function onNewUserNameInput(val) {
-            if (!newUserInitialsTouched) {
-                document.getElementById('newUserInitialsInput').value = val.trim() ? computeInitialsFromName(val) : '';
-            }
-        }
-
-        // Manuelle Eingabe von Initialen für neuen Nutzer merken
-        function onNewUserInitialsManual(val) {
-            newUserInitialsTouched = val.trim().length > 0;
-        }
-
-        // Neuen Nutzer anlegen und direkt aktivieren
-        function createNewUser() {
-            const nameInput = document.getElementById('newUserNameInput');
-            const name = nameInput.value.trim();
-            if (!name) {
-                document.getElementById('newUserError').classList.remove('hidden');
-                nameInput.focus();
-                return;
-            }
-
-            let initials = document.getElementById('newUserInitialsInput').value.trim().toUpperCase();
-            if (!initials) {
-                initials = computeInitialsFromName(name);
-            }
-
-            const startMode = document.getElementById('newUserStartModeSelect').value;
-            const newId = 'user-' + Date.now();
-            const newUser = {
-                id: newId,
-                name,
-                initials: initials.slice(0, 3),
-                customInitials: newUserInitialsTouched
-            };
-
-            users.push(newUser);
-            saveUsers(users);
-
-            activeUserId = newId;
-            saveActiveUserId(newId);
-
-            state = startMode === 'push_a' ? createPushDayAData(state.date) : createBlankSessionData(state.date);
-            persistState(false);
-
-            renderAll();
-            closeUserModal();
-            showToast(`Willkommen, ${name} (${newUser.initials})`);
-        }
-
-        // Nutzerprofil löschen
-        function deleteUserProfile(userId) {
-            if (users.length <= 1 || userId === activeUserId) return;
-            users = users.filter(u => u.id !== userId);
-            saveUsers(users);
-            renderUserProfileList();
-            showToast('Nutzerprofil entfernt');
-        }
-
-        // Kurze Statusmeldung einblenden
-        let toastTimer = null;
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastText').textContent = msg;
-            toast.classList.remove('translate-y-4', 'opacity-0');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('translate-y-4', 'opacity-0');
-            }, 2200);
-        }
-
-        // HTML-Sonderzeichen sicher escapen
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        // Escape-Taste schließt geöffnete Dialoge
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                closeSetModal();
-                closeUserModal();
-                closeAddExerciseModal();
-            }
-        });
-
-        renderAll();
-    </script>
+      } catch (err) {
+        showAuthError(err.message || "Anmeldung fehlgeschlagen.");
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+    });
+
+    function renderExercises() {
+      if (!exercises.length) {
+        exercisesList.innerHTML = `<p class="text-sm text-slate-400 py-4">Noch keine Übungen für diesen Tag eingetragen.</p>`;
+        return;
+      }
+
+      exercisesList.innerHTML = exercises.map((ex, idx) => `
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5 bg-slate-50/60">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" value="${ex.name.replace(/"/g, "&quot;")}" placeholder="Übungsname (z. B. Bankdrücken)"
+              oninput="exercises[${idx}].name = this.value"
+              class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium" />
+            <button type="button" onclick="removeExercise(${idx})"
+              class="text-xs text-red-600 hover:underline px-2 py-1">Entfernen</button>
+          </div>
+          <input type="text" value="${ex.sets.replace(/"/g, "&quot;")}" placeholder="Sätze (z. B. 10x80kg, 9x75kg, 8x70kg)"
+            oninput="exercises[${idx}].sets = this.value"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" />
+        </div>
+      `).join("");
+    }
+
+    window.removeExercise = function(idx) {
+      exercises.splice(idx, 1);
+      renderExercises();
+    };
+
+    document.getElementById("addExerciseBtn").addEventListener("click", () => {
+      exercises.push({ name: "", sets: "" });
+      renderExercises();
+    });
+
+    async function loadWorkoutForDate() {
+      if (!currentUser) return;
+      saveStatus.textContent = "Lade Daten...";
+      const dateStr = workoutDateInput.value;
+
+      const { data, error } = await supabaseClient
+        .from("workouts")
+        .select("data")
+        .eq("user_id", currentUser.id)
+        .eq("date", dateStr)
+        .maybeSingle();
+
+      if (error) {
+        saveStatus.textContent = "Fehler beim Laden: " + error.message;
+        return;
+      }
+
+      exercises = Array.isArray(data?.data?.exercises) ? data.data.exercises : [];
+      renderExercises();
+      saveStatus.textContent = data ? "Aus Cloud geladen" : "Neuer Tag – noch nicht gespeichert";
+    }
+
+    document.getElementById("saveWorkoutBtn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      saveStatus.textContent = "Speichere...";
+      const dateStr = workoutDateInput.value;
+
+      const { error } = await supabaseClient
+        .from("workouts")
+        .upsert(
+          {
+            user_id: currentUser.id,
+            date: dateStr,
+            data: { exercises },
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "user_id,date" }
+        );
+
+      if (error) {
+        saveStatus.textContent = "Fehler beim Speichern: " + error.message;
+        return;
+      }
+      saveStatus.textContent = "Gespeichert (" + new Date().toLocaleTimeString("de-DE") + ")";
+    });
+
+    workoutDateInput.addEventListener("change", loadWorkoutForDate);
+
+    async function syncSession(session) {
+      currentUser = session?.user || null;
+      if (currentUser) {
+        authView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        userInitials.textContent = computeInitials(currentUser);
+        userEmailLabel.textContent = currentUser.email || "";
+        await loadWorkoutForDate();
+      } else {
+        appView.classList.add("hidden");
+        authView.classList.remove("hidden");
+      }
+    }
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      syncSession(session);
+    });
+
+    supabaseClient.auth.getSession().then(({ data }) => {
+      syncSession(data.session);
+    });
+  </script>
 </body>
 </html>
