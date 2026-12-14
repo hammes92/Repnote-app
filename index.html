@@ -4,52 +4,84 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google" content="notranslate" />
- <title>REPNOTE – Trainingstagebuch</title>
-    <link rel="icon" type="image/jpeg" href="./icon.jpg" />
-    <link rel="apple-touch-icon" href="./icon.jpg" /> 
+  <title>REPNOTE – Trainingstagebuch</title>
+  <link rel="icon" type="image/jpeg" href="./icon.jpg" />
+  <link rel="apple-touch-icon" href="./icon.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .repnote-bg {
+      background-color: #f3f6f5;
+      background-image:
+        radial-gradient(circle at 90% 18%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 86% 30%, rgba(74, 222, 128, 0.14), transparent 38%),
+        radial-gradient(circle at 10% 92%, rgba(59, 130, 246, 0.10), transparent 34%),
+        linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    .repnote-grad {
+      background-image: linear-gradient(135deg, #2563eb 0%, #06b6d4 50%, #22c55e 100%);
+    }
+
+    .repnote-grad-hover:hover {
+      background-image: linear-gradient(135deg, #1d4ed8 0%, #0891b2 50%, #16a34a 100%);
+    }
+
+    .repnote-text-grad {
+      background-image: linear-gradient(135deg, #2563eb 0%, #0891b2 50%, #16a34a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen" translate="no">
+<body class="repnote-bg text-slate-900 min-h-screen antialiased" translate="no">
+
   <!-- AUTH / LOGIN BEREICH -->
   <div id="authView" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">REPNOTE Cloud</p>
-        <h1 class="text-2xl font-bold mt-1">Anmelden oder Konto erstellen</h1>
-        <p class="text-sm text-slate-500 mt-1">Deine Trainingsdaten werden geschützt deinem Konto zugeordnet.</p>
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-200/90 p-6 space-y-5">
+      <div class="flex items-center gap-3">
+        <img src="./icon.jpg" alt="REPNOTE Symbol" class="w-10 h-10 rounded-xl object-cover border border-slate-800/20 shadow-2xs" />
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] repnote-text-grad">REPNOTE Cloud</p>
+          <h1 class="text-xl font-bold text-slate-900">Anmelden oder Konto erstellen</h1>
+        </div>
       </div>
+
+      <p class="text-sm text-slate-500">Halte fest, was du geleistet hast – Satz für Satz, geschützt in deinem Konto.</p>
 
       <form id="authForm" class="space-y-4">
         <div id="nameField" class="hidden">
-          <label class="block text-sm font-medium text-slate-700 mb-1">Name (für Initialen)</label>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Name (für Initialen)</label>
           <input id="fullNameInput" type="text" placeholder="z. B. Tobias Hammes"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">E-Mail-Adresse</label>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">E-Mail-Adresse</label>
           <input id="emailInput" type="email" required placeholder="name@beispiel.de"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Passwort</label>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Passwort</label>
           <input id="passwordInput" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
         </div>
 
         <p id="authMessage" class="text-sm text-red-600 hidden"></p>
 
         <button id="authSubmitBtn" type="submit"
-          class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 text-sm transition">
+          class="w-full rounded-xl repnote-grad repnote-grad-hover text-white font-semibold py-2.5 text-sm shadow-2xs transition">
           Einloggen
         </button>
       </form>
 
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-sm">
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-sm">
         <span id="authSwitchText" class="text-slate-500">Noch kein Konto?</span>
-        <button id="authSwitchBtn" type="button" class="font-semibold text-emerald-700 hover:underline">
+        <button id="authSwitchBtn" type="button" class="font-semibold repnote-text-grad hover:underline">
           Jetzt registrieren
         </button>
       </div>
@@ -57,50 +89,140 @@
   </div>
 
   <!-- APP BEREICH -->
-  <div id="appView" class="hidden max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-    <header class="flex flex-wrap items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
-      <div class="flex items-center gap-3">
-        <div id="userInitials" class="w-10 h-10 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-sm">
-          RN
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <!-- TOP BAR -->
+    <header class="w-full border-b border-slate-200/80 bg-white/80 backdrop-blur-sm">
+      <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img src="./icon.jpg" alt="REPNOTE" class="w-8 h-8 rounded-lg object-cover border border-slate-800/20 shadow-2xs" />
+          <span class="font-semibold tracking-[0.2em] text-xs sm:text-sm uppercase text-slate-900">REPNOTE</span>
         </div>
-        <div>
-          <div class="font-bold text-base">REPNOTE</div>
-          <div id="userEmailLabel" class="text-xs text-slate-500"></div>
-        </div>
-      </div>
 
-      <div class="flex items-center gap-2">
-        <input id="workoutDate" type="date"
-          class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-        <button id="logoutBtn" type="button"
-          class="rounded-xl border border-slate-300 hover:bg-slate-100 px-3.5 py-2 text-sm font-medium">
-          Abmelden
-        </button>
+        <div class="flex items-center gap-3">
+          <button id="logoutBtn" type="button"
+            class="rounded-full border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition">
+            Abmelden
+          </button>
+          <div id="userInitials" title=""
+            class="w-9 h-9 rounded-full bg-[#141920] border border-cyan-500/40 text-cyan-300 font-semibold text-xs flex items-center justify-center shadow-2xs">
+            RN
+          </div>
+        </div>
       </div>
     </header>
 
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-4">
-      <div class="flex items-center justify-between">
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-7">
+      <!-- HERO & DATUM -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Trainingseinheit</p>
-          <h2 class="text-xl font-bold">Übungen & Sätze</h2>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Dein Trainingstagebuch</p>
+          <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-slate-900 mt-1.5 leading-[1.05]">
+            Heute zählt.
+          </h1>
+          <p class="text-sm sm:text-base text-slate-500 mt-2">
+            Halte fest, was du geleistet hast – Satz für Satz.
+          </p>
         </div>
-        <button id="addExerciseBtn" type="button"
-          class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 text-sm font-semibold">
-          + Übung
+
+        <div class="flex items-center gap-2 self-start md:self-auto bg-white/95 border border-slate-200/90 rounded-xl px-3.5 py-2.5 shadow-2xs">
+          <svg class="w-4 h-4 text-cyan-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <input id="workoutDate" type="date"
+            class="bg-transparent text-sm font-medium text-slate-800 focus:outline-none cursor-pointer" />
+          <span id="formattedDateLabel" class="hidden sm:inline text-xs text-slate-400 pl-1"></span>
+        </div>
+      </div>
+
+      <!-- TAB SWITCH: TRAINING / CARDIO -->
+      <div class="inline-flex items-center p-1 rounded-xl bg-white/85 border border-slate-200/80 shadow-2xs">
+        <button id="tabTrainingBtn" type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold repnote-grad text-white shadow-2xs transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M6 9v6" /><path d="M3.5 10.5v3" /><path d="M18 9v6" /><path d="M20.5 10.5v3" /><path d="M6 12h12" />
+          </svg>
+          Training
+        </button>
+        <button id="tabCardioBtn" type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          Cardio
         </button>
       </div>
 
-      <div id="exercisesList" class="space-y-3"></div>
+      <!-- TRAINING KARTE -->
+      <section id="trainingSection" class="bg-white/95 rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="h-1 w-full repnote-grad"></div>
+        <div class="px-6 py-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <input id="sessionTagInput" type="text" value="PUSH DAY A" aria-label="Session-Titel"
+              class="block text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-cyan-500 focus:outline-none w-44" />
+            <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Übungen</h2>
+          </div>
 
-      <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-4">
-        <span id="saveStatus" class="text-xs text-slate-500">Bereit</span>
-        <button id="saveWorkoutBtn" type="button"
-          class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 text-sm font-semibold">
-          In Cloud speichern
-        </button>
-      </div>
-    </section>
+          <button id="addExerciseBtn" type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 px-4 py-2 text-sm font-medium shadow-2xs transition">
+            <span class="font-bold repnote-text-grad">+</span>
+            <span>Übung</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="border-b border-slate-100 bg-[#141920] text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">
+                <th class="py-3.5 pl-6 pr-4 w-[34%]">Übung</th>
+                <th class="py-3.5 px-3 text-center w-[15%]">Satz 1</th>
+                <th class="py-3.5 px-3 text-center w-[15%]">Satz 2</th>
+                <th class="py-3.5 px-3 text-center w-[15%]">Satz 3</th>
+                <th class="py-3.5 px-3 text-center w-[15%]">Satz 4</th>
+                <th class="py-3.5 pl-2 pr-5 text-right w-[6%]"></th>
+              </tr>
+            </thead>
+            <tbody id="exercisesTbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <span id="saveStatus" class="text-xs text-slate-500">Bereit</span>
+          <button id="saveWorkoutBtn" type="button"
+            class="rounded-xl repnote-grad repnote-grad-hover text-white px-5 py-2.5 text-sm font-semibold shadow-2xs transition">
+            In Cloud speichern
+          </button>
+        </div>
+      </section>
+
+      <!-- CARDIO KARTE -->
+      <section id="cardioSection" class="hidden bg-white/95 rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="h-1 w-full repnote-grad"></div>
+        <div class="p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Ausdauer & Puls</p>
+              <h2 class="text-2xl font-bold text-slate-900 mt-0.5">Cardio-Einheit</h2>
+            </div>
+            <button id="addCardioBtn" type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 px-4 py-2 text-sm font-medium shadow-2xs transition">
+              <span class="font-bold repnote-text-grad">+</span>
+              <span>Einheit</span>
+            </button>
+          </div>
+
+          <div id="cardioList" class="space-y-3"></div>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+            <span id="cardioSaveStatus" class="text-xs text-slate-500">Wird zusammen mit dem Tag gespeichert</span>
+            <button id="saveCardioBtn" type="button"
+              class="rounded-xl repnote-grad repnote-grad-hover text-white px-5 py-2.5 text-sm font-semibold shadow-2xs transition">
+              In Cloud speichern
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
@@ -110,7 +232,17 @@
 
     let isRegisterMode = false;
     let currentUser = null;
+    let activeTab = "training";
+    let sessionTag = "PUSH DAY A";
     let exercises = [];
+    let cardioItems = [];
+
+    const DEFAULT_EXERCISES = [
+      { name: "Bankdrücken", subtitle: "Langhantel", sets: ["10 × 80 kg", "10 × 75 kg", "9 × 70 kg", "8 × 70 kg"] },
+      { name: "Seitheben", subtitle: "Kurzhanteln", sets: ["15 × 12 kg", "14 × 12 kg", "12 × 12 kg", "12 × 12 kg"] },
+      { name: "Schrägbankdrücken", subtitle: "Kurzhanteln", sets: ["12 × 55 kg", "10 × 55 kg", "11 × 50 kg", "10 × 50 kg"] },
+      { name: "Trizeps Extensions", subtitle: "Kabelturm", sets: ["14 × 50 kg", "13 × 50 kg", "12 × 50 kg", "-"] }
+    ];
 
     const authView = document.getElementById("authView");
     const appView = document.getElementById("appView");
@@ -124,17 +256,45 @@
     const authSwitchText = document.getElementById("authSwitchText");
     const authSwitchBtn = document.getElementById("authSwitchBtn");
     const userInitials = document.getElementById("userInitials");
-    const userEmailLabel = document.getElementById("userEmailLabel");
     const workoutDateInput = document.getElementById("workoutDate");
-    const exercisesList = document.getElementById("exercisesList");
+    const formattedDateLabel = document.getElementById("formattedDateLabel");
+    const sessionTagInput = document.getElementById("sessionTagInput");
+    const exercisesTbody = document.getElementById("exercisesTbody");
+    const cardioList = document.getElementById("cardioList");
     const saveStatus = document.getElementById("saveStatus");
+    const cardioSaveStatus = document.getElementById("cardioSaveStatus");
+    const trainingSection = document.getElementById("trainingSection");
+    const cardioSection = document.getElementById("cardioSection");
+    const tabTrainingBtn = document.getElementById("tabTrainingBtn");
+    const tabCardioBtn = document.getElementById("tabCardioBtn");
 
     workoutDateInput.value = new Date().toISOString().slice(0, 10);
+
+    function updateFormattedDate() {
+      if (!workoutDateInput.value) return;
+      const [y, m, d] = workoutDateInput.value.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      formattedDateLabel.textContent = dt.toLocaleDateString("de-DE", {
+        weekday: "short",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+      });
+    }
+    updateFormattedDate();
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function computeInitials(user) {
       const name = (user?.user_metadata?.full_name || "").trim();
       if (name) {
-        return name.split(/\s+/).slice(0, 2).map(p => p[0].toUpperCase()).join("");
+        return name.split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || "").join("") || "RN";
       }
       const mail = user?.email || "RN";
       return mail.slice(0, 2).toUpperCase();
@@ -192,24 +352,92 @@
       await supabaseClient.auth.signOut();
     });
 
+    function setActiveTab(tab) {
+      activeTab = tab;
+      const isTraining = tab === "training";
+      trainingSection.classList.toggle("hidden", !isTraining);
+      cardioSection.classList.toggle("hidden", isTraining);
+
+      tabTrainingBtn.className = isTraining
+        ? "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold repnote-grad text-white shadow-2xs transition"
+        : "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+
+      tabCardioBtn.className = !isTraining
+        ? "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold repnote-grad text-white shadow-2xs transition"
+        : "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+    }
+
+    tabTrainingBtn.addEventListener("click", () => setActiveTab("training"));
+    tabCardioBtn.addEventListener("click", () => setActiveTab("cardio"));
+
     function renderExercises() {
       if (!exercises.length) {
-        exercisesList.innerHTML = `<p class="text-sm text-slate-400 py-4">Noch keine Übungen für diesen Tag eingetragen.</p>`;
+        exercisesTbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 px-6 text-center text-sm text-slate-400">
+              Noch keine Übungen für diesen Tag. Klicke oben auf <strong>+ Übung</strong>.
+            </td>
+          </tr>`;
         return;
       }
 
-      exercisesList.innerHTML = exercises.map((ex, idx) => `
-        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5 bg-slate-50/60">
-          <div class="flex items-center justify-between gap-2">
-            <input type="text" value="${ex.name.replace(/"/g, "&quot;")}" placeholder="Übungsname (z. B. Bankdrücken)"
-              oninput="exercises[${idx}].name = this.value"
-              class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium" />
-            <button type="button" onclick="removeExercise(${idx})"
-              class="text-xs text-red-600 hover:underline px-2 py-1">Entfernen</button>
-          </div>
-          <input type="text" value="${ex.sets.replace(/"/g, "&quot;")}" placeholder="Sätze (z. B. 10x80kg, 9x75kg, 8x70kg)"
-            oninput="exercises[${idx}].sets = this.value"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm" />
+      exercisesTbody.innerHTML = exercises.map((ex, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        const sets = Array.isArray(ex.sets) ? ex.sets : ["", "", "", ""];
+        return `
+          <tr class="hover:bg-cyan-50/30 transition group">
+            <td class="py-4 pl-6 pr-4">
+              <div class="flex items-start gap-3.5">
+                <span class="text-xs font-mono text-slate-400 pt-1 select-none">${num}</span>
+                <div class="flex-1 min-w-0">
+                  <input type="text" value="${escapeHtml(ex.name)}" placeholder="Übungsname"
+                    oninput="exercises[${idx}].name = this.value"
+                    class="w-full font-semibold text-slate-900 bg-transparent border-b border-transparent focus:border-cyan-500 focus:outline-none py-0.5 text-sm sm:text-[15px]" />
+                  <input type="text" value="${escapeHtml(ex.subtitle || "")}" placeholder="Gerät / Notiz (z. B. Langhantel)"
+                    oninput="exercises[${idx}].subtitle = this.value"
+                    class="w-full text-xs text-slate-400 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none py-0.5 mt-0.5" />
+                </div>
+              </div>
+            </td>
+            ${[0, 1, 2, 3].map(sIdx => `
+              <td class="py-4 px-2 text-center">
+                <input type="text" value="${escapeHtml(sets[sIdx] ?? "-")}" placeholder="-"
+                  oninput="exercises[${idx}].sets[${sIdx}] = this.value"
+                  class="w-full max-w-[125px] mx-auto text-center rounded-lg px-2 py-1.5 text-sm font-medium text-slate-800 bg-transparent hover:bg-slate-100/80 focus:bg-white focus:ring-2 focus:ring-cyan-500/40 focus:outline-none transition" />
+              </td>
+            `).join("")}
+            <td class="py-4 pl-2 pr-5 text-right">
+              <button type="button" onclick="removeExercise(${idx})" title="Übung löschen"
+                class="p-2 rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50 transition">
+                <svg class="w-4 h-4 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderCardio() {
+      if (!cardioItems.length) {
+        cardioList.innerHTML = `<p class="text-sm text-slate-400 py-4">Noch keine Cardio-Einheiten für diesen Tag eingetragen.</p>`;
+        return;
+      }
+
+      cardioList.innerHTML = cardioItems.map((item, idx) => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50">
+          <input type="text" value="${escapeHtml(item.activity)}" placeholder="z. B. Laufband / Ergometer"
+            oninput="cardioItems[${idx}].activity = this.value"
+            class="sm:col-span-4 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500/40" />
+          <input type="text" value="${escapeHtml(item.duration)}" placeholder="Dauer (z. B. 30 min)"
+            oninput="cardioItems[${idx}].duration = this.value"
+            class="sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/40" />
+          <input type="text" value="${escapeHtml(item.notes)}" placeholder="Distanz / Puls / Kalorien"
+            oninput="cardioItems[${idx}].notes = this.value"
+            class="sm:col-span-4 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/40" />
+          <button type="button" onclick="removeCardio(${idx})"
+            class="sm:col-span-1 text-xs text-red-600 hover:underline justify-self-end px-2 py-1">Löschen</button>
         </div>
       `).join("");
     }
@@ -219,16 +447,32 @@
       renderExercises();
     };
 
+    window.removeCardio = function(idx) {
+      cardioItems.splice(idx, 1);
+      renderCardio();
+    };
+
     document.getElementById("addExerciseBtn").addEventListener("click", () => {
-      exercises.push({ name: "", sets: "" });
+      exercises.push({ name: "", subtitle: "", sets: ["", "", "", ""] });
       renderExercises();
+    });
+
+    document.getElementById("addCardioBtn").addEventListener("click", () => {
+      cardioItems.push({ activity: "", duration: "", notes: "" });
+      renderCardio();
+    });
+
+    sessionTagInput.addEventListener("input", () => {
+      sessionTag = sessionTagInput.value;
     });
 
     async function loadWorkoutForDate() {
       if (!currentUser) return;
+      updateFormattedDate();
       saveStatus.textContent = "Lade Daten...";
-      const dateStr = workoutDateInput.value;
+      cardioSaveStatus.textContent = "Lade Daten...";
 
+      const dateStr = workoutDateInput.value;
       const { data, error } = await supabaseClient
         .from("workouts")
         .select("data")
@@ -238,18 +482,40 @@
 
       if (error) {
         saveStatus.textContent = "Fehler beim Laden: " + error.message;
+        cardioSaveStatus.textContent = "Fehler beim Laden";
         return;
       }
 
-      exercises = Array.isArray(data?.data?.exercises) ? data.data.exercises : [];
+      if (data?.data) {
+        sessionTag = typeof data.data.sessionTag === "string" ? data.data.sessionTag : "PUSH DAY A";
+        exercises = Array.isArray(data.data.exercises) ? data.data.exercises : [];
+        cardioItems = Array.isArray(data.data.cardio) ? data.data.cardio : [];
+        saveStatus.textContent = "Aus Cloud geladen";
+        cardioSaveStatus.textContent = "Aus Cloud geladen";
+      } else {
+        sessionTag = "PUSH DAY A";
+        exercises = DEFAULT_EXERCISES.map(e => ({ ...e, sets: [...e.sets] }));
+        cardioItems = [];
+        saveStatus.textContent = "Vorlage geladen – noch nicht in Cloud gespeichert";
+        cardioSaveStatus.textContent = "Noch nicht in Cloud gespeichert";
+      }
+
+      sessionTagInput.value = sessionTag;
       renderExercises();
-      saveStatus.textContent = data ? "Aus Cloud geladen" : "Neuer Tag – noch nicht gespeichert";
+      renderCardio();
     }
 
-    document.getElementById("saveWorkoutBtn").addEventListener("click", async () => {
+    async function saveAllToCloud() {
       if (!currentUser) return;
       saveStatus.textContent = "Speichere...";
+      cardioSaveStatus.textContent = "Speichere...";
+
       const dateStr = workoutDateInput.value;
+      const payload = {
+        sessionTag: sessionTagInput.value.trim() || "TRAINING",
+        exercises,
+        cardio: cardioItems
+      };
 
       const { error } = await supabaseClient
         .from("workouts")
@@ -257,7 +523,7 @@
           {
             user_id: currentUser.id,
             date: dateStr,
-            data: { exercises },
+            data: payload,
             updated_at: new Date().toISOString()
           },
           { onConflict: "user_id,date" }
@@ -265,11 +531,17 @@
 
       if (error) {
         saveStatus.textContent = "Fehler beim Speichern: " + error.message;
+        cardioSaveStatus.textContent = "Fehler beim Speichern";
         return;
       }
-      saveStatus.textContent = "Gespeichert (" + new Date().toLocaleTimeString("de-DE") + ")";
-    });
 
+      const timeStr = new Date().toLocaleTimeString("de-DE");
+      saveStatus.textContent = "Gespeichert (" + timeStr + ")";
+      cardioSaveStatus.textContent = "Gespeichert (" + timeStr + ")";
+    }
+
+    document.getElementById("saveWorkoutBtn").addEventListener("click", saveAllToCloud);
+    document.getElementById("saveCardioBtn").addEventListener("click", saveAllToCloud);
     workoutDateInput.addEventListener("change", loadWorkoutForDate);
 
     async function syncSession(session) {
@@ -278,7 +550,7 @@
         authView.classList.add("hidden");
         appView.classList.remove("hidden");
         userInitials.textContent = computeInitials(currentUser);
-        userEmailLabel.textContent = currentUser.email || "";
+        userInitials.title = currentUser.email || "";
         await loadWorkoutForDate();
       } else {
         appView.classList.add("hidden");
